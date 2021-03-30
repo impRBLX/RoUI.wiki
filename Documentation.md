@@ -8,9 +8,8 @@ The code examples throughout this documentation use the following hierarchy with
 
 ![image](https://user-images.githubusercontent.com/80359818/112923770-e5f25180-90dc-11eb-8c30-c431d63578f6.png)
 
-
-## Creating RoUI Instances
-To create a new RoUI Instance simply call the module as a function.
+## RoUI Containers
+These are containers that hold important data relating to the ROBLOX instances you create. They are required to do anything with RoUI and creating one is straightforward:
 ```lua
 local RoUI = require(game:GetService("ReplicatedStorage").RoUI);
 
@@ -18,80 +17,93 @@ local screen = script.Parent;
 local frame = screen:WaitForChild("Frame");
 local button = frame:WaitForChild("TextButton");
 
--- Here two new RoUI instances are created
-local frameInstance = RoUI(frame);
-local buttonInstance = RoUI(button);
+local RoUIContainer, frameObj, btnObj = RoUI { frame, button };
+```
+This creates a new RoUIContainer holding two new frame and button objects. Creating a new container will always first return the container itself and then the instances you passed in turned into RoUIObjects. RoUIObjects are how you interact with the various components of RoUI. If you would like to add/remove an object to a RoUIContainer later you can.
+```lua
+RoUIContainer:InsertObject(GuiObject instance)
+RoUIContainer:RemoveObject(GuiObject instance)
 ```
 
-## Setting RoUI Instance Visibility
-Three methods exist to set the visibility of RoUI instances.
+## Visibility Methods
 ```lua
-frameInstance:Hide(); -- Hides the frame object
-frameInstance:Show(); -- Shows the frame object
-frameInstance:Visibility(true); -- Shows the frame object
+RoUIContainer:Show() -- All UIObjects in a RoUIContainer become visible
+RoUIContainer:Hide() -- All UIObjects in a RoUIContainer become invisible
+RoUIContainer:Visibility(boolean bool) -- All UIObjects in a RoUIContainer become the bool passed
+RoUIObject:Show() -- UIObject becomes visible
+RoUIObject:Hide() -- UIObject becomes invisible
+RoUIObject:Visibility(boolean bool) -- UIObject becomes the bool passed
+````
+
+## RoUI Effects
+Effects are a neat way of interacting with RoUIObjects. There are two main methods when it comes to creating/getting effects:
+```lua
+RoUIContainer:CreateEffect(string effName, function handlerFunc)
+RoUIContainer:GetEffect(string effName)
+```
+Alternatively, you can access effects via `RoUIContainer.UIEffects` which holds a table of effects (keys are the effect name and values are RoUIEffect instances). Here's an example of creating a basic slide left effect:
+```lua
+local slideLeftEffect = RoUIContainer:CreateEffect("SlideLeft", function(inst)
+    inst:TweenPosition(UDim2.new(-1, 0, inst.Position.Y.Scale, inst.Position.Y.Offset), Enum.EasingDirection.In, Enum.EasingStyle.Back, 1);
+end);
 ```
 
-## Tweening RoUI Instances
-RoUI instances have support for tweening their positions and transparency in a quick manner. Tweening size or other properties will require that you use ROBLOX's `TweenService`.
-
-### Tweening Position
+### Binding Effects
+Using these effects is also very easy. The first way to use an effect is to simply call it like a function.
 ```lua
--- Tweens the frame object to the left of the screen where it is out of view over the course of 1 second
-frameInstance:TweenPos(RoUI.DIRECTIONS.LEFT, 1);
+slideLeftEffect(frame); -- Note how ROBLOX's Frame GuiObject is being passed
 ```
-This method also has support for `callback`, `easingDirection`, and `easingStyle` arguments.
+The argument you pass into the call will be relayed to the handler function you created for the effect therefore it should always be a ROBLOX GuiObject. An alternative to this is
 ```lua
-:TweenPosition(RoUI.DIRECTIONS dir, number speed, function callback, Enum easingDirection, Enum easingStyle)
+frameObj:PlayEffect(slideLeftEffect); -- Note how :PlayEffect() is called on a RoUIObject not a ROBLOX instance
 ```
 
-### Tweening Transparency
+RoUI provides powerful methods for binding effects to certain events. Let's say you have a button that when clicked moves a frame out of screen to the left using the SlideLeft effect created earlier. This can be done using the following method:
 ```lua
--- Tweens the frame object from its current transparency to a transparency of 1 over the course of 2 seconds
-frameInstance:TweenTrans(1, 2);
+RoUIContainer:BindEffect(RoUIObject affectedObject, GuiObject eventInstance, RoUIEffect effect, string eventName, function callback)
 ```
-Both arguments are actually optional. If no final transparency argument is passed then RoUI will tween transparency to the value (0 or 1) farthest from the current transparency.
+So there's a lot going on here but to break it all down the first argument will be the object that is going to be affected by the effect (it must be of type RoUIObject). The second argument must be of type GuiObject and is where the actual event originates from. Then comes the effect which should be of type RoUIEffect. Now comes the the eventName (e.g. MouseButton1Click) which will be linked to the eventInstance passed in the second argument. Finally is the callback which is optional and will trigger alongside the effect whenever the event occurs. Here's an example:
 ```lua
-:TweenTrans(number endT, number speed)
-```
-
-## Click Effects
-RoUI instances, specifically those that inherit ROBLOX's GuiButton class, can have click effects set. Only one effect can be set at a time therefore attempting to bind another effect to a RoUI instance will override the previous one.
-```lua
-local btnInstance = RoUI(button);
-
--- Binds the radial grow effect to the button object
--- Whenever the button is clicked a circle will linearly grow outwards as a result of this effect
-btnInstance:BindClickEffect(RoUI.CLICK_EFFECTS.RADIAL.GROW, game.Players.LocalPlayer:GetMouse());
-```
-Here's the method in full:
-```lua
-:BindClickEffect(RoUI.CLICK_EFFECTS effect, Mouse mouse)
-```
-A list of all click effects:
-* RADIAL.GROW
-* RADIAL.SHRINK
-
-## Setting Custom Event Colors
-RoUI offers a way to quickly and efficiently set hover and mouse down colors for GuiButtons.
-```lua
--- Whenever the button is hovered over its color is updated to a grayish color (150, 150, 150)
-btnInstance:SetHoverColor(Color3.fromRGB(150, 150, 150));
-
--- Whenever the button is pressed its color is updated to dark black (0, 0, 0)
-btnInstance:SetPressedColor(Color3.fromRGB(0, 0, 0));
-```
-These methods will return back to the original color of the button when their events end. Both of these methods work like so:
-```lua
-:SetHoverColor(Color3 color)
-:SetPressedColor(Color3 color)
+-- When button's MouseButton1Click event is triggered then the slideLeftEffect will play on frameObj
+RoUIContainer:BindEffect(frameObj, button, slideLeftEffect, "MouseButton1Click");
 ```
 
-## General Effects
-RoUI also has a way to apply general effects that work on all GuiObjects.
+Let's say you have a lot of buttons in your GUI and you want to create a radial grow effect whenever they're clicked on. This is actually one of RoUI's built-in effects and it can be easily applied using this method:
 ```lua
--- Plays a grow then shrink effect
-frameInstance:PlayEffect(RoUI.GENERAL_EFFECTS.GROW_SHRINK);
+RoUIContainer:BindEffectToButtons(RoUIEffect effect, string eventName, function callback)
 ```
+This method allows you to bind an event to *all* buttons within a RoUIContainer. Once again the callback is totally optional. So in this case we want the radial grow effect to play whenever a button is clicked:
 ```lua
-:PlayEffect(RoUI.GENERAL_EFFECTS effect)
+RoUIContainer:BindEffectToButtons(RoUIContainer:GetEffect("!RadialGrow"), "MouseButton1Click");
 ```
+![ExampleGif](https://user-images.githubusercontent.com/80359818/113020378-8c2b6f00-9150-11eb-8411-932190618cec.gif)
+
+All built-in effects begin with an exclamation mark to help distinguish them from user-created effects. Using RoUIEffects you can also quickly create a custom hover effect for the button(s) in your container:
+```lua
+RoUIContainer:BindEffectToButtons(RoUIContainer:CreateEffect("HoverEnter", function(inst)
+	inst.AutoButtonColor = false;
+	inst.BackgroundColor3 = Color3.fromRGB(175, 128, 33);
+end), "MouseEnter");
+
+RoUIContainer:BindEffectToButtons(RoUIContainer:CreateEffect("HoverLeave", function(inst)
+	inst.AutoButtonColor = false;
+	inst.BackgroundColor3 = Color3.fromRGB(255, 187, 49);
+end), "MouseLeave");
+```
+![Hover Example](https://user-images.githubusercontent.com/80359818/113020903-0d830180-9151-11eb-8611-75ee4b4a3d44.gif)
+
+Just like you can bind effects you can also unbind them:
+```lua
+RoUIContainer:UnbindEffect(RoUIObject objectAffected, string eventName)
+RoUIContainer:UnbindEffectFromButtons(string eventName)
+```
+
+There's currently no way to delete an effect, however, simply setting its value in the `RoUIContainer.UIEffects` table to nil will suffice and ROBLOX's garbage collector will handle the rest.
+```lua
+RoUIContainer.UIEffects["SlideLeft"] = nil;
+```
+
+## Built-In Effects
+There are currently **2** built-in effects:
+* RadialGrow - Creates a semi-transparent circle within an instance that extends outwards
+* GrowShrink - Creates a growing then shrinking effect on an instance
