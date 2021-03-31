@@ -53,10 +53,11 @@ Using these effects is also very easy. The first way to use an effect is to simp
 ```lua
 slideLeftEffect(frame); -- Note how ROBLOX's Frame GuiObject is being passed
 ```
-The argument you pass into the call will be relayed to the handler function you created for the effect therefore it should always be a ROBLOX GuiObject. An alternative to this is
+The argument you pass into the call will be relayed to the handler function you created for the effect therefore it should always be a ROBLOX GuiObject. An alternative to this is.
 ```lua
 frameObj:PlayEffect(slideLeftEffect); -- Note how :PlayEffect() is called on a RoUIObject not a ROBLOX instance
 ```
+The PlayEffect method will also return a tween if possible (this being the final tween of the effect for built-in effects).
 
 RoUI provides powerful methods for binding effects to certain events. Let's say you have a button that when clicked moves a frame out of screen to the left using the SlideLeft effect created earlier. This can be done using the following method:
 ```lua
@@ -103,7 +104,27 @@ There's currently no way to delete an effect, however, simply setting its value 
 RoUIContainer.UIEffects["SlideLeft"] = nil;
 ```
 
+## Helper Methods
+* Tween Color - Easily tween an instance's color
+```lua
+RoUIObject:TweenColor(string propName, Color3 newColor, number speed, Enum.EasingStyle easeStyle, Enum.EasingDirection easeDir)
+
+-- Example:
+RoUIObject:TweenColor("BackgroundColor3", Color3.fromRGB(255, 255, 255);
+```
+* Tween Transparency - Easily tween an instance's transparency
+```lua
+RoUIObject:TweenTransparency(number newTransparency, number speed, Enum.EasingStyle easeStyle, Enum.EasingDirection easeDir)
+
+-- Example:
+RoUIObject:TweenTransparency(1);
+```
+
 ## Built-In Effects
 There are currently **2** built-in effects:
 * RadialGrow - Creates a semi-transparent circle within an instance that extends outwards
 * GrowShrink - Creates a growing then shrinking effect on an instance
+* Grow - Grow an instance by a certain %
+* Shrink - Shrink an instance by a certain %
+* 360 - Rotate an instance 360 degrees
+* Shake - Rotate an instance multiple times creating the appearance of shaking
