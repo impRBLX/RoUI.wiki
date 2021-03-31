@@ -1,5 +1,3 @@
-# Documentation
-
 ## Getting RoUI Library
 You can download the module for use in ROBLOX [here](https://www.roblox.com/library/6587140511/).
 
